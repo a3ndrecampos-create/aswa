@@ -18,6 +18,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,30 +26,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.rotacerta.entregador.billing.AccessSource
 import com.rotacerta.entregador.ui.theme.Accent
 import com.rotacerta.entregador.ui.theme.Bg
 import com.rotacerta.entregador.ui.theme.Muted
 import com.rotacerta.entregador.ui.theme.TextMain
 
 /**
- * Tela cheia mostrada quando o app ainda não pode ser usado: teste grátis de 10 dias
- * acabou e ainda não tem assinatura ativa. Bloqueia o app inteiro (diferente do app de
- * referência, que só bloqueava abas específicas) porque aqui não faz sentido meio-termo —
- * o RotaCerta é uma ferramenta de trabalho única, não tem uma versão "sempre grátis".
- *
- * Quando [daysRemaining] > 0 (ainda dentro do trial), mostra um aviso mais discreto
- * incentivando a assinar cedo em vez do bloqueio total.
+ * Tela cheia mostrada a quem não tem assinatura ativa. Bloqueia o app inteiro.
+ * [annualPriceLabel] nulo = o plano ainda não foi carregado do Google Play.
  */
 @Composable
 fun PaywallScreen(
-    daysRemaining: Int,
-    monthlyPriceLabel: String?,
+    annualPriceLabel: String?,
     isPurchasing: Boolean,
-    onSubscribeClick: () -> Unit
+    onSubscribeClick: () -> Unit,
+    onRefreshClick: () -> Unit
 ) {
-    val trialActive = daysRemaining > 0
-
     Column(
         modifier = Modifier.fillMaxSize().background(Bg),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -66,8 +59,7 @@ fun PaywallScreen(
             )
             Spacer(Modifier.height(16.dp))
             Text(
-                if (trialActive) "Seu teste grátis termina em $daysRemaining ${if (daysRemaining == 1) "dia" else "dias"}"
-                else "Seu teste grátis de 10 dias acabou",
+                "Assine o Flex Pro",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
@@ -75,8 +67,7 @@ fun PaywallScreen(
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                if (trialActive) "Assine agora pra não perder o acesso às suas rotas quando o teste terminar."
-                else "Assine o Flex Pro pra continuar organizando suas entregas, otimizando rotas e acompanhando seus ganhos.",
+                "Plano anual pra organizar suas entregas, otimizar rotas e acompanhar seus ganhos.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = Muted,
                 textAlign = TextAlign.Center
@@ -89,26 +80,32 @@ fun PaywallScreen(
             BenefitLine("Relatório de ganhos e backup dos seus dados")
 
             Spacer(Modifier.height(28.dp))
-            Button(onClick = onSubscribeClick, enabled = !isPurchasing, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+            Button(
+                onClick = if (annualPriceLabel != null) onSubscribeClick else onRefreshClick,
+                enabled = !isPurchasing,
+                modifier = Modifier.fillMaxWidth().height(52.dp)
+            ) {
                 if (isPurchasing) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                 } else {
                     Text(
-                        if (monthlyPriceLabel != null) "Assinar • $monthlyPriceLabel/mês" else "Assinar Flex Pro",
+                        if (annualPriceLabel != null) "Assinar • $annualPriceLabel/ano" else "Tentar carregar o plano",
                         fontWeight = FontWeight.SemiBold
                     )
                 }
             }
 
-            if (trialActive) {
-                Spacer(Modifier.height(14.dp))
-                Text(
-                    "Enquanto isso, você continua com acesso total durante o teste.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Muted,
-                    textAlign = TextAlign.Center
-                )
-            }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                if (annualPriceLabel != null)
+                    "Cobrança de $annualPriceLabel por ano, com renovação automática até você cancelar. " +
+                        "Cancele quando quiser em Play Store > Pagamentos e assinaturas."
+                else "Verifique sua internet e se está conectado à sua conta Google na Play Store.",
+                style = MaterialTheme.typography.labelSmall,
+                color = Muted,
+                textAlign = TextAlign.Center
+            )
+            TextButton(onClick = onRefreshClick) { Text("Já sou assinante") }
         }
     }
 }

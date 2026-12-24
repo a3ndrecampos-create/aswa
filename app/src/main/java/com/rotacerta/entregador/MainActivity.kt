@@ -9,6 +9,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,7 +27,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
@@ -36,8 +37,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.rotacerta.entregador.billing.BillingManager
-import com.rotacerta.entregador.billing.PremiumAccessManager
-import com.rotacerta.entregador.billing.TrialManager
 import com.rotacerta.entregador.ui.screens.*
 import com.rotacerta.entregador.ui.theme.RotaCertaTheme
 import com.rotacerta.entregador.viewmodel.RotaViewModel
@@ -90,13 +89,10 @@ class MainActivity : ComponentActivity() {
                 var showAddDialog by remember { mutableStateOf(false) }
                 val navController = rememberNavController()
                 val isOnline by viewModel.isOnline.collectAsState()
-                val context = LocalContext.current
 
-                // Trava o app inteiro atrás do teste grátis de 10 dias / assinatura mensal
-                // (diferente de travar só algumas abas — aqui não existe versão "sempre
-                // grátis", então não faz sentido deixar meia tela usável).
-                val hasAccess by PremiumAccessManager.hasAccess.collectAsState()
-                val monthlyPriceLabel by BillingManager.monthlyPriceLabel.collectAsState()
+                // O app inteiro fica atrás da assinatura anual.
+                val isPro by BillingManager.isPro.collectAsState()
+                val annualPriceLabel by BillingManager.annualPriceLabel.collectAsState()
                 var isPurchasing by remember { mutableStateOf(false) }
 
                 // Reseta o "comprando..." ao voltar pro app (cobre tanto compra concluída
@@ -105,21 +101,29 @@ class MainActivity : ComponentActivity() {
                 val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
                 DisposableEffect(lifecycleOwner) {
                     val observer = LifecycleEventObserver { _, event ->
-                        if (event == Lifecycle.Event.ON_RESUME) isPurchasing = false
+                        if (event == Lifecycle.Event.ON_RESUME) {
+                            isPurchasing = false
+                            BillingManager.refresh()
+                        }
                     }
                     lifecycleOwner.lifecycle.addObserver(observer)
                     onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
                 }
 
-                if (!hasAccess) {
+                if (isPro == null) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                    return@RotaCertaTheme
+                }
+                if (isPro != true) {
                     PaywallScreen(
-                        daysRemaining = TrialManager.daysRemaining(context),
-                        monthlyPriceLabel = monthlyPriceLabel,
+                        annualPriceLabel = annualPriceLabel,
                         isPurchasing = isPurchasing,
                         onSubscribeClick = {
-                            isPurchasing = true
-                            BillingManager.launchPurchase(this@MainActivity)
-                        }
+                            isPurchasing = BillingManager.launchPurchase(this@MainActivity)
+                        },
+                        onRefreshClick = { BillingManager.refresh() }
                     )
                     return@RotaCertaTheme
                 }

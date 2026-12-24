@@ -45,7 +45,7 @@ android {
         // cada flavor usa um final diferente (…1 = teste fechado, …2 = produção), então os dois
         // .aab da mesma execução nunca colidem. Localmente (sem a variável) usa 1.
         versionCode = 1
-        versionName = "1.0"
+        versionName = "1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -64,21 +64,18 @@ android {
         }
     }
 
-    // Separação segura entre "estou testando" e "isto é produção", garantida em tempo de
-    // compilação (não é uma variável que dá pra mudar depois, é literalmente um build
-    // diferente). A variante "closedTesting" SÓ deve ser enviada à faixa de teste fechado
-    // do Play Console; "production" é a que vai pra faixa de Produção.
+    // As duas variantes têm a mesma regra de acesso (assinatura obrigatória). "closedTesting"
+    // só muda o versionCode e o nome da versão. Pra testar sem pagar, cadastre os e-mails em
+    // Play Console > Configurações > Teste de licença.
     flavorDimensions += "environment"
     productFlavors {
         create("production") {
             dimension = "environment"
             versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1) * 10 + 2
-            buildConfigField("boolean", "IS_CLOSED_TESTING", "false")
         }
         create("closedTesting") {
             dimension = "environment"
             versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1) * 10 + 1
-            buildConfigField("boolean", "IS_CLOSED_TESTING", "true")
             versionNameSuffix = "-teste-fechado"
         }
     }
@@ -168,7 +165,7 @@ dependencies {
     // Java/Kotlin, sem biblioteca nativa - não tem esse problema.
     implementation("com.google.zxing:core:3.5.3")
 
-    // Google Play Billing - assinatura mensal "Flex Pro" (10 dias grátis, depois cobra).
+    // Google Play Billing - assinatura anual "Flex Pro".
     // v8.3.0: exigência do Google Play a partir de 31/08/2026 é 8.0.0 ou superior.
     implementation("com.android.billingclient:billing-ktx:8.3.0")
 

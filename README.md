@@ -18,38 +18,17 @@ Play: **Flex Otimizador de Rota**. Pacote (`applicationId`): `com.flexotimizador
 - Persistência local com Room (entregas/histórico) e DataStore (configurações)
 - Splash screen nativa, funciona offline (exceto mapa/geocodificação de endereço novo)
 
-## Modelo de acesso: teste grátis + assinatura
-`billing/TrialManager.kt` libera **10 dias grátis** a partir da primeira abertura do app
-naquele aparelho (guardado localmente, sem precisar de conta/login). Depois disso, o app
-exige a assinatura mensal **Flex Pro** pra continuar sendo usado — a tela de paywall
-(`ui/screens/PaywallScreen.kt`) bloqueia o app inteiro nesse caso.
+## Modelo de acesso: só assinatura anual
+Sem teste grátis. `billing/BillingManager.kt` é a única regra de acesso: o app só abre com
+assinatura ativa no Google Play, reconsultada sempre que volta pra tela.
 
-**Antes de publicar**, crie o produto de assinatura no Play Console (Monetização >
-Produtos de assinatura) com o ID exato `flex_otimizador_pro_mensal` (ou troque a
-constante `PRO_MONTHLY_PRODUCT_ID` em `billing/BillingManager.kt` pelo ID que você usar).
-Produtos de assinatura só ficam disponíveis pra teste depois do primeiro upload do app
-(mesmo em teste interno).
+No Play Console, crie a assinatura `flex_otimizador_pro_anual` com um plano básico de 1 ano
+(renovação automática) e ative. O ID antigo `flex_otimizador_pro_mensal` não é mais vendido,
+mas o código continua aceitando quem já assinou.
 
-Onde cada regra fica implementada, se precisar mexer:
-- `billing/TrialManager.kt` — conta os 10 dias (guardado localmente no aparelho)
-- `billing/PremiumAccessManager.kt` — combina teste fechado + trial + assinatura numa
-  única resposta (`hasAccess`) que o resto do app usa
-- `billing/BillingManager.kt` — só cuida da assinatura real (Google Play Billing), não
-  sabe nada sobre trial ou teste fechado
-
-## Teste fechado x Produção (variantes de build)
-O app tem duas variantes ("product flavors"), escolhidas na hora de compilar:
-
-- **`production`**: regra comercial real (10 dias grátis, depois exige assinatura). É o
-  que vai pra faixa de **Produção** do Play Console.
-- **`closedTesting`**: acesso sempre liberado, sem trial, sem paywall — pra quem está
-  testando o app na faixa de **Teste fechado** do Play Console conseguir ver 100% das
-  telas sem precisar assinar. **Nunca envie esta variante pra Produção.**
-
-Cada variante gera um `.aab` com nome diferente (`app-production-release.aab` e
-`app-closedTesting-release.aab`). Localmente: `./gradlew bundleProductionRelease` ou
-`./gradlew bundleClosedTestingRelease` (o Android Studio também deixa escolher a "Build
-Variant" numa aba própria).
+## Variantes de build
+`production` e `closedTesting` exigem assinatura igualmente. Pra testar sem pagar, use
+Play Console > Configurações > Teste de licença.
 
 ## Assinatura de release (obrigatória pra publicar)
 O Gradle assina o release automaticamente **se** as variáveis de ambiente da keystore
@@ -77,19 +56,18 @@ tem como atualizar o app publicado depois, só publicar um app novo do zero.
 
 ## Antes de publicar (checklist)
 - [ ] Criar a keystore de release e guardar em lugar seguro (ver seção acima)
-- [ ] Criar o produto de assinatura mensal no Play Console com o ID
-      `flex_otimizador_pro_mensal` (ou ajustar a constante correspondente)
+- [ ] Criar e ativar a assinatura anual `flex_otimizador_pro_anual` no Play Console
 - [ ] Preencher a Política de Privacidade (obrigatória — o app usa câmera, localização e
       notificações) e o Formulário de conteúdo do app na Play Console
 - [ ] Gerar e testar a variante `closedTesting` primeiro, subir pra faixa de Teste
-      Fechado, confirmar que a assinatura/trial funcionam antes de ir pra Produção
+      Fechado, confirmar que a assinatura funciona antes de ir pra Produção
 - [ ] Ícone adaptativo definitivo (hoje é um ícone simples, funcional, mas vale revisar)
 - [ ] Screenshots e textos da loja (descrição curta/longa, categoria)
 
 ## Estrutura do projeto
 ```
 app/src/main/java/com/rotacerta/entregador/
-  billing/      Trial de 10 dias, assinatura (Google Play Billing), gate de acesso
+  billing/      Assinatura anual (Google Play Billing) e controle de acesso
   data/         Entidades Room, DAOs, banco de dados, configuração (DataStore)
   network/      Retrofit: ViaCEP e Nominatim
   domain/       Otimização de rota, geocodificação em camadas, importador de xlsx, backup

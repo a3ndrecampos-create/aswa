@@ -24,7 +24,7 @@
 # MapLibre (regras já vêm na biblioteca)
 -dontwarn org.maplibre.**
 
-# Google Play Billing (assinatura Flex Pro)
+# Google Play Billing (assinatura anual Flex Pro)
 -keep class com.android.billingclient.** { *; }
 -dontwarn com.android.billingclient.**
 
